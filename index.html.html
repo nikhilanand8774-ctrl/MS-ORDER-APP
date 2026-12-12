@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#111827" />
+  <link rel="manifest" href="manifest.json" />
+  <title>MS The Next Level — Order App</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 16px; background: #f3f4f6; color: #111827; }
+    .card { max-width: 480px; margin: 0 auto; background: #fff; padding: 18px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+    h1 { font-size: 1.2rem; margin: 0 0 4px; }
+    .sub { font-size: 0.85rem; color: #4b5563; margin: 0 0 16px; }
+    .item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e5e7eb; gap: 8px; }
+    .item-name { font-size: 0.95rem; font-weight: 500; }
+    .item-price { font-size: 0.85rem; color: #4b5563; }
+    .qty { display: flex; align-items: center; gap: 8px; }
+    .qty button { width: 30px; height: 30px; border: 1px solid #d1d5db; background: #f9fafb; border-radius: 6px; font-size: 1rem; cursor: pointer; }
+    .qty span { min-width: 20px; text-align: center; font-weight: 600; }
+    .total-row { display: flex; justify-content: space-between; font-size: 1.1rem; font-weight: 700; margin: 14px 0; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin: 10px 0 4px; }
+    input, select { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.95rem; }
+    .btn { width: 100%; margin-top: 14px; padding: 12px; border: none; border-radius: 8px; background: #16a34a; color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; }
+    .err { color: #dc2626; font-size: 0.85rem; margin-top: 8px; min-height: 18px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>MS The Next Level</h1>
+    <p class="sub">Cable &amp; Charger Order Form</p>
+
+    <div id="product-list"></div>
+
+    <div class="total-row">
+      <span>Total</span>
+      <span id="grand-total">₹0</span>
+    </div>
+
+    <label for="cust-name">Customer Name *</label>
+    <input id="cust-name" type="text" placeholder="Apna naam likhein" required />
+
+    <label for="cust-phone">WhatsApp Number (10 digit) *</label>
+    <input id="cust-phone" type="tel" inputmode="numeric" placeholder="98XXXXXXXX" required />
+
+    <label for="delivery-mode">Delivery Option</label>
+    <select id="delivery-mode">
+      <option value="Shop Pickup (Gayatri Market, Bakerganj)">Shop Pickup</option>
+      <option value="Courier Delivery">Courier Delivery</option>
+    </select>
+
+    <div id="error-msg" class="err"></div>
+    <button id="order-btn" class="btn" type="button">WhatsApp par Order Bhejein</button>
+  </div>
+
+  <script>
+    const SHOP_WHATSAPP = "919334619719";
+    const PRODUCTS = [
+      { id: "c1", name: "SDR 40W Type-C Data Cable", price: 120 },
+      { id: "c2", name: "SDR 40W Micro Data Cable", price: 100 },
+      { id: "c3", name: "SDR Keypad 1.5A Charger", price: 110 },
+      { id: "c4", name: "SDR 30W Dual USB Charger", price: 240 }
+    ];
+
+    const cart = {};
+    const listEl = document.getElementById("product-list");
+    const totalEl = document.getElementById("grand-total");
+    const errEl = document.getElementById("error-msg");
+
+    function render() {
+      listEl.innerHTML = "";
+      let total = 0;
+
+      PRODUCTS.forEach((p) => {
+        const q = cart[p.id] || 0;
+        total += q * p.price;
+
+        const row = document.createElement("div");
+        row.className = "item";
+        row.innerHTML = `
+          <div>
+            <div class="item-name">${p.name}</div>
+            <div class="item-price">₹${p.price}</div>
+          </div>
+          <div class="qty">
+            <button type="button" aria-label="Decrease">-</button>
+            <span>${q}</span>
+            <button type="button" aria-label="Increase">+</button>
+          </div>
+        `;
+        const [decBtn, incBtn] = row.querySelectorAll("button");
+        decBtn.onclick = () => { cart[p.id] = Math.max(0, q - 1); render(); };
+        incBtn.onclick = () => { cart[p.id] = q + 1; render(); };
+        listEl.appendChild(row);
+      });
+
+      totalEl.textContent = `₹${total}`;
+    }
+
+    document.getElementById("order-btn").onclick = () => {
+      errEl.textContent = "";
+      const name = document.getElementById("cust-name").value.trim();
+      const rawPhone = document.getElementById("cust-phone").value.replace(/\s+/g, "").replace(/^\+91/, "");
+      const mode = document.getElementById("delivery-mode").value;
+
+      const selected = PRODUCTS.filter((p) => (cart[p.id] || 0) > 0);
+      if (selected.length === 0) {
+        errEl.textContent = "Kam se kam 1 item select karein.";
+        return;
+      }
+      if (!name) {
+        errEl.textContent = "Customer name dalna zaroori hai.";
+        return;
+      }
+      if (!/^\d{10}$/.test(rawPhone)) {
+        errEl.textContent = "Sahi 10-digit WhatsApp number dalein.";
+        return;
+      }
+
+      let total = 0;
+      const lines = selected.map((p) => {
+        const q = cart[p.id];
+        const sub = q * p.price;
+        total += sub;
+        return `- ${p.name} x ${q} = ₹${sub}`;
+      });
+
+      const msg = [
+        "New Order — MS The Next Level",
+        `Name: ${name}`,
+        `Phone: ${rawPhone}`,
+        `Mode: ${mode}`,
+        "",
+        "Items:",
+        ...lines,
+        "",
+        `Total: ₹${total}`
+      ].join("\n");
+
+      const url = `https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(msg)}`;
+      window.open(url, "_blank");
+    };
+
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "MS The Next Level Order App",
+  "short_name": "MS Orders",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f3f4f6",
+  "theme_color": "#111827"
+}
